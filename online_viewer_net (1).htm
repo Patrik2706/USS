@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+
+<title>Teilnehmerliste</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f6fa;
+padding:20px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+background:white;
+}
+
+th{
+background:#003A70;
+color:white;
+}
+
+th,td{
+padding:12px;
+border:1px solid #ddd;
+}
+
+.info{
+margin:20px 0;
+font-size:18px;
+font-weight:bold;
+}
+
+select{
+padding:10px;
+width:300px;
+}
+
+</style>
+</head>
+<body>
+
+<h1>Teilnehmerliste</h1>
+
+<select id="fahrtFilter"></select>
+
+<div class="info" id="info"></div>
+
+<table>
+
+<thead>
+<tr>
+<th>Vorname</th>
+<th>Nachname</th>
+</tr>
+</thead>
+
+<tbody id="liste"></tbody>
+
+</table>
+
+<script>
+
+const SUPABASE_URL = "https://dvpetzxswjppajishfbe.supabase.co/rest/v1/";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2cGV0enhzd2pwcGFqaXNoZmJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNDEzNTMsImV4cCI6MjA5NTkxNzM1M30._qeLwd7hlqyDelyMLX_mt69Y9tEfI_HwHV43Z-YIOjQ";
+
+const client = supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+let fahrten = [];
+
+async function start(){
+
+const {data} =
+await client.from("fahrten").select("*");
+
+fahrten = data;
+
+const filter =
+document.getElementById("fahrtFilter");
+
+filter.innerHTML =
+'<option value="">Bitte wählen</option>';
+
+data.forEach(f => {
+
+filter.innerHTML += `
+<option value="${f.id}">
+${f.name}
+</option>`;
+});
+
+}
+
+document
+.getElementById("fahrtFilter")
+.addEventListener("change", ladeListe);
+
+async function ladeListe(){
+
+const id =
+document.getElementById("fahrtFilter").value;
+
+const fahrt =
+fahrten.find(x => x.id == id);
+
+const {data} = await client
+.from("anmeldungen")
+.select("*")
+.eq("fahrt_id",id);
+
+const liste =
+document.getElementById("liste");
+
+liste.innerHTML="";
+
+data.forEach(p => {
+
+liste.innerHTML += `
+<tr>
+<td>${p.vorname}</td>
+<td>${p.nachname}</td>
+</tr>`;
+});
+
+const gesamt =
+data.length * fahrt.preis;
+
+document.getElementById("info")
+.innerHTML = `
+Teilnehmer: ${data.length}<br>
+Preis pro Person: ${fahrt.preis} €<br>
+Gesamtsumme: ${gesamt} €
+`;
+
+}
+
+start();
+
+</script>
+
+</body>
+</html>

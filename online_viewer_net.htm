@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Fanclub Auswärtsfahrten</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+body{
+    font-family:Arial,sans-serif;
+    margin:0;
+    min-height:100vh;
+
+    background:
+    repeating-linear-gradient(
+        45deg,
+        rgba(255,255,255,0.04),
+        rgba(255,255,255,0.04) 20px,
+        rgba(0,0,0,0.02) 20px,
+        rgba(0,0,0,0.02) 40px
+    ),
+    linear-gradient(#003A70,#0f4d90);
+
+    color:white;
+}
+
+.container{
+    max-width:700px;
+    margin:40px auto;
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(8px);
+    padding:30px;
+    border-radius:15px;
+}
+
+h1{
+    text-align:center;
+}
+
+input,select{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    margin-top:15px;
+    border:none;
+    border-radius:8px;
+    background:#4FA3FF;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.info{
+    margin-top:15px;
+    padding:15px;
+    background:rgba(255,255,255,0.15);
+    border-radius:10px;
+}
+
+.link{
+    text-align:center;
+    margin-top:20px;
+}
+
+a{
+    color:white;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<h1>USS Auswärtsfahrten</h1>
+
+<select id="fahrt"></select>
+
+<div class="info" id="fahrtInfo">
+Bitte eine Fahrt auswählen
+</div>
+
+<input id="vorname" placeholder="Vorname">
+<input id="nachname" placeholder="Nachname">
+
+<button onclick="anmelden()">Jetzt anmelden</button>
+
+<div class="link">
+<a href="teilnehmer.html" target="_blank">
+Teilnehmerliste öffnen
+</a>
+</div>
+
+</div>
+
+<script>
+
+const SUPABASE_URL = "https://dvpetzxswjppajishfbe.supabase.co/rest/v1/";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2cGV0enhzd2pwcGFqaXNoZmJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNDEzNTMsImV4cCI6MjA5NTkxNzM1M30._qeLwd7hlqyDelyMLX_mt69Y9tEfI_HwHV43Z-YIOjQ";
+
+const client = supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+let fahrten = [];
+
+async function ladeFahrten(){
+
+const {data} = await client
+.from("fahrten")
+.select("*");
+
+fahrten = data;
+
+const select = document.getElementById("fahrt");
+
+select.innerHTML =
+'<option value="">Bitte auswählen</option>';
+
+data.forEach(f => {
+
+select.innerHTML += `
+<option value="${f.id}">
+${f.name}
+</option>`;
+});
+
+}
+
+document
+.getElementById("fahrt")
+.addEventListener("change", anzeigen);
+
+function anzeigen(){
+
+const id =
+document.getElementById("fahrt").value;
+
+const fahrt =
+fahrten.find(x => x.id == id);
+
+if(!fahrt) return;
+
+document.getElementById("fahrtInfo").innerHTML = `
+<strong>${fahrt.name}</strong><br>
+Datum: ${fahrt.datum}<br>
+Preis: ${fahrt.preis} €
+`;
+}
+
+async function anmelden(){
+
+const fahrt_id =
+document.getElementById("fahrt").value;
+
+const vorname =
+document.getElementById("vorname").value;
+
+const nachname =
+document.getElementById("nachname").value;
+
+if(!fahrt_id || !vorname || !nachname){
+
+alert("Bitte alle Felder ausfüllen");
+return;
+}
+
+const {error} = await client
+.from("anmeldungen")
+.insert([{
+fahrt_id,
+vorname,
+nachname
+}]);
+
+if(error){
+
+alert(error.message);
+return;
+}
+
+alert("Anmeldung erfolgreich!");
+
+document.getElementById("vorname").value="";
+document.getElementById("nachname").value="";
+}
+
+ladeFahrten();
+
+</script>
+
+</body>
+</html>
